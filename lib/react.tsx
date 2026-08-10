@@ -1,118 +1,99 @@
 "use client"
 
+import IntlMessageFormat from "intl-messageformat"
 import {
   createContext,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-  Fragment,
-  type PropsWithChildren,
   type JSX,
+  type PropsWithChildren,
+  use,
+  useLayoutEffect,
+  useState,
 } from "react"
+import { type args, Gettext, type tags, type Text } from "./gettext.js"
 import type { PoJson } from "./po2json"
-import {
-  Gettext,
-  type Text,
-  type Values,
-  type AstNode,
-  format,
-} from "./gettext.js"
 
 type Messages = Partial<PoJson>
+type Prettify<T> = { [K in keyof T]: T[K] }
 
-function render(
-  nodes: AstNode[],
-  fns: Record<string, (s: JSX.Element) => JSX.Element>,
-) {
-  return (
-    <>
-      {nodes.map((n, i): string | JSX.Element => {
-        if (n.type === "text") {
-          return <Fragment key={i}>{n.value}</Fragment>
-        } else {
-          const content = render(n.children, fns)
-          return (
-            <Fragment key={i}>{fns[n.name]?.(content) ?? content}</Fragment>
-          )
-        }
-      })}
-    </>
-  )
+type RichFmtArgs<T> = T extends { [args]: infer Args; [tags]: infer Tags }
+  ? Prettify<
+      Args & Record<Extract<Tags, string>, (chunk: JSX.Element) => JSX.Element>
+    >
+  : never
+
+type StringFmtArgs<T> = T extends { [args]: infer Args }
+  ? Prettify<Args>
+  : never
+
+function richFormat<T extends Text<any>>(
+  text: T,
+  locale: string,
+  fmtArgs: RichFmtArgs<T>,
+): JSX.Element {
+  const message = new IntlMessageFormat(text as string, locale)
+  return <>{message.format(fmtArgs)}</>
 }
 
-export function fmt<const S extends string>(
-  input: Text<S>,
-  values: Values<Text<S>, JSX.Element>,
-) {
-  const { tags, nodes } = format(input, values)
-  return render(nodes, tags)
-}
-
-const GettextContext = createContext({
-  gettext: new Gettext(),
-  setMessages: (messages: Messages) => {
-    void messages
-    console.error("calling setMessages without a GettextProvider")
-  },
-  setGettext: (gettext: Gettext) => {
-    void gettext
-    console.error("calling setGettext without a GettextProvider")
-  },
-})
-
-export function GettextProvider(
-  props: PropsWithChildren<
-    | { messages?: Messages; gettext?: never }
-    | { messages?: never; gettext?: Gettext }
-  >,
-) {
-  const [gettext, setGettext] = useState<Gettext>(
-    props.gettext ?? new Gettext(props.messages),
-  )
-
-  const [setMessages] = useState(
-    () => (m: Messages) => setGettext(new Gettext(m)),
-  )
-
-  useEffect(() => {
-    setGettext(
-      props.messages
-        ? new Gettext(props.messages)
-        : (props.gettext ?? new Gettext()),
-    )
-  }, [props.gettext, props.messages])
-
-  return (
-    <GettextContext value={{ gettext, setMessages, setGettext }}>
-      {props.children}
-    </GettextContext>
-  )
+function stringFormat<T extends Text<any>>(
+  text: T,
+  locale: string,
+  fmtArgs: StringFmtArgs<T>,
+): string {
+  const message = new IntlMessageFormat(text as string, locale, undefined, {
+    ignoreTag: true,
+  })
+  const result = message.format(fmtArgs)
+  return Array.isArray(result) ? result.map(String).join("") : String(result)
 }
 
 export type GettextReact = Gettext["gettext"] & {
+  locale: string
   gettext: Gettext["gettext"]
   pgettext: Gettext["pgettext"]
   ngettext: Gettext["ngettext"]
+  fmt<T extends Text<any>>(text: T, args: RichFmtArgs<T>): JSX.Element
+  sfmt<T extends Text<any>>(text: T, args: StringFmtArgs<T>): string
 }
 
-type UseGettextReact = GettextReact & {
-  setMessages(messages: Messages): void
-  setGettext(gettext: Gettext): void
+export function createGettext(messages?: Messages): GettextReact {
+  const { lang, gettext, pgettext, ngettext } = new Gettext(messages)
+
+  return Object.assign(gettext, {
+    locale: lang,
+    gettext,
+    pgettext,
+    ngettext,
+    fmt<T extends Text<any>>(text: T, args: RichFmtArgs<T>): JSX.Element {
+      return richFormat(text, "en", args)
+    },
+    sfmt<T extends Text<any>>(text: T, args: StringFmtArgs<T>): string {
+      return stringFormat(text, "en", args)
+    },
+  })
 }
 
-export function useGettext(): UseGettextReact {
-  const ctx = use(GettextContext)
+const GettextContext = createContext(createGettext({ lang: "en" }))
 
-  return useMemo(
-    () =>
-      Object.assign(ctx.gettext.gettext, {
-        gettext: ctx.gettext.gettext,
-        pgettext: ctx.gettext.pgettext,
-        ngettext: ctx.gettext.ngettext,
-        setMessages: ctx.setMessages,
-        setGettext: ctx.setGettext,
-      }),
-    [ctx],
+export function GettextProvider({
+  messages,
+  gettext,
+  children,
+}: PropsWithChildren<
+  | { messages?: Messages; gettext?: never }
+  | { messages?: never; gettext?: GettextReact }
+>) {
+  const [ctx, setGettext] = useState<GettextReact>(
+    gettext ?? createGettext(messages),
   )
+
+  useLayoutEffect(
+    () => setGettext(gettext ?? createGettext(messages)),
+    [gettext, messages],
+  )
+
+  return <GettextContext value={ctx}>{children}</GettextContext>
+}
+
+export function useGettext(): GettextReact {
+  return use(GettextContext)
 }

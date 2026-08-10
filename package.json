@@ -1,6 +1,6 @@
 {
   "name": "gettext-simple",
-  "version": "0.4.3",
+  "version": "1.0.0",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -11,7 +11,9 @@
     "build": "tsc"
   },
   "dependencies": {
+    "@schummar/icu-type-parser": "^1.26.1",
     "gettext-parser": "^8.0.0",
+    "intl-messageformat": "^11.2.13",
     "react": "^19.1.1"
   },
   "devDependencies": {

@@ -1,7 +1,8 @@
 # Gettext
 
-Why overcomplicate translations with libraries like `next-intl` when translating
-text has been a solved problem since 1995?
+Simple translations using gettext and messageformat.
+
+## Why
 
 When iterating on a project you should not have to worry about
 
@@ -14,11 +15,11 @@ When iterating on a project you should not have to worry about
 Requires 0 setup to get started.
 
 ```tsx
-import { useGettext, fmt } from "gettext-simple/react"
+import { useGettext } from "gettext-simple/react"
 
 function Component() {
   const [count, setCount] = useState(0)
-  const { gettext: t, ngettext: n } = useGettext()
+  const { gettext: t, ngettext: n, fmt } = useGettext()
 
   return (
     <main>
@@ -26,16 +27,47 @@ function Component() {
         {t("Add an apple")}
       </button>
       <p>
-        {fmt(n("There is one apple", "Number of apples: {{count}}", count), {
-          count: count,
+        {fmt(n("There is one apple", "Number of apples: {count}", count), {
+          count,
         })}
       </p>
-      {fmt(t("Click <link>here</link> for more)"), {
+      {fmt(t("Click <link>here</link> for more"), {
         link: (child) => <a>{child}</a>,
       })}
     </main>
   )
 }
+```
+
+## Message Format
+
+For more complicated message use
+[ICU message format](https://unicode-org.github.io/icu/userguide/format_parse/messages/).
+
+```ts
+fmt(
+  t(`{numPhotos, plural,
+    =0 {You have no photos.}
+    =1 {You have one photo.}
+    other {You have # photos.}
+  }`)
+  { numPhotos: 0 },
+)
+```
+
+## Context
+
+For messages that might mean different things in different contexts use
+`pgettext`.
+
+```ts
+const { pgettext: p } = useGettext()
+
+// "Open" as a verb (action)
+p("action", "Open")}
+
+// "Open" as an adjective (status)
+p("status", "Open")}
 ```
 
 ## Adding translations
@@ -55,10 +87,10 @@ function Component() {
 2. Init `.po` files
 
    ```sh
-   msginit --locale=yourlocale --input=messages.pot
+   msginit --locale=yourlocale --input=messages.pot --no-translator
    ```
 
-3. After filling it in, turn it into a json file.
+3. After filling it in, generate a messages json file.
 
    ```sh
    ./node_modules/.bin/gettext-simple yourlocale.po yourlocale.json
@@ -91,8 +123,7 @@ function Component() {
 
 ## Todo
 
-- [ ] add error logs for missing messages in dev mode when messages object is
-      non empty in Gettext
+- [ ] add error logs for missing messages in dev mode
 - [ ] add support for Astro
 - [ ] add support for Solid
 - [ ] add support for Svelte
