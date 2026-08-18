@@ -21,11 +21,11 @@ export function GettextProvider({
   | { messages?: never; gettext?: GettextReact }
 >) {
   const [ctx, setGettext] = useState<GettextReact>(
-    gettext ?? createGettext(messages),
+    () => gettext ?? createGettext(messages),
   )
 
   useLayoutEffect(
-    () => setGettext(gettext ?? createGettext(messages)),
+    () => setGettext(() => gettext ?? createGettext(messages)),
     [gettext, messages],
   )
 
