@@ -84,6 +84,10 @@ p("status", "Open")}
      --keyword=n:1,2
    ```
 
+> [!TIP]
+>
+> You can scope translation files per page/path by adjusting the target list.
+
 2. Init `.po` files
 
    ```sh
@@ -100,12 +104,26 @@ p("status", "Open")}
 
    ```tsx
    import { GettextProvider } from "gettext-simple/react"
-   import messages from "./messages.json"
 
-   <GettextProvider messages={messages}>
-     <App />
-   <GettextProvider>
+   async function getMessages(locale: string) {
+     return await import(`./messages/${locale}.json`)
+   }
+
+   async function Root() {
+     const messages = await getMessages("en")
+
+     return (
+       <GettextProvider messages={messages}>
+         <App />
+       <GettextProvider>
+     )
+   }
    ```
+
+> [!NOTE]
+>
+> The provider is not concerned about how you fetch the messages or how you
+> handle locale routes.
 
 ## Maintaining translations
 
