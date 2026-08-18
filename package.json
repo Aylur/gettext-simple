@@ -1,6 +1,6 @@
 {
   "name": "gettext-simple",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -34,8 +34,8 @@
       "types": "./dist/gettext.d.ts"
     },
     "./react": {
-      "import": "./dist/react.js",
-      "types": "./dist/react.d.ts"
+      "import": "./dist/react/index.js",
+      "types": "./dist/react/index.d.ts"
     },
     "./po2json": {
       "import": "./dist/po2json.js",

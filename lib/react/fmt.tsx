@@ -1,16 +1,7 @@
-"use client"
-
 import IntlMessageFormat from "intl-messageformat"
-import {
-  createContext,
-  type JSX,
-  type PropsWithChildren,
-  use,
-  useLayoutEffect,
-  useState,
-} from "react"
-import { type args, Gettext, type tags, type Text } from "./gettext.js"
-import type { PoJson } from "./po2json"
+import { type JSX } from "react"
+import { type args, Gettext, type tags, type Text } from "../gettext.js"
+import type { PoJson } from "../po2json.js"
 
 type Messages = Partial<PoJson>
 type Prettify<T> = { [K in keyof T]: T[K] }
@@ -70,30 +61,4 @@ export function createGettext(messages?: Messages): GettextReact {
       return stringFormat(text, "en", args)
     },
   })
-}
-
-const GettextContext = createContext(createGettext({ lang: "en" }))
-
-export function GettextProvider({
-  messages,
-  gettext,
-  children,
-}: PropsWithChildren<
-  | { messages?: Messages; gettext?: never }
-  | { messages?: never; gettext?: GettextReact }
->) {
-  const [ctx, setGettext] = useState<GettextReact>(
-    gettext ?? createGettext(messages),
-  )
-
-  useLayoutEffect(
-    () => setGettext(gettext ?? createGettext(messages)),
-    [gettext, messages],
-  )
-
-  return <GettextContext value={ctx}>{children}</GettextContext>
-}
-
-export function useGettext(): GettextReact {
-  return use(GettextContext)
 }
