@@ -31,7 +31,7 @@ export class Gettext {
   gettext = <const S extends string>(msgid: S): Text<S> => {
     if (msgid in this.messages[""]) {
       const msg = this.messages[""][msgid]
-      return ((Array.isArray(msg) ? msg.at(1) : msg) ?? msgid) as Text<S>
+      return ((Array.isArray(msg) ? msg.at(1) : msg) || msgid) as Text<S>
     }
 
     return msgid as Text<S>
@@ -43,12 +43,12 @@ export class Gettext {
     n: number,
   ): Text<S1 | S2> => {
     const index = this.pluralFunc(n)
-    return (this.messages[""][msgid1]?.at(index) ??
+    return (this.messages[""][msgid1]?.at(index) ||
       (n === 1 ? msgid1 : msgid2)) as Text<S1 | S2>
   }
 
   pgettext = <const S extends string>(msgctxt: string, msgid: S): Text<S> => {
-    const msg = this.messages[msgctxt]?.[msgid] ?? msgid
-    return ((Array.isArray(msg) ? msg.at(0) : msg) ?? msgid) as Text<S>
+    const msg = this.messages[msgctxt]?.[msgid]
+    return ((Array.isArray(msg) ? msg.at(0) : msg) || msgid) as Text<S>
   }
 }
