@@ -1,5 +1,9 @@
 # Gettext
 
+> [!IMPORTANT]
+>
+> This project has been adapted into [anthil](https://github.com/Aylur/anthil).
+
 Simple translations using gettext and messageformat.
 
 ## Why
